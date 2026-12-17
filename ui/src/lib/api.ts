@@ -1,4 +1,11 @@
-import type { Show, Episode, Movie } from '@/types'
+import type {
+  Show,
+  Episode,
+  Movie,
+  RecentShow,
+  ShowPreferences,
+  ShowPreferencesResponse,
+} from '@/types'
 
 const BASE = '/api'
 
@@ -20,6 +27,22 @@ export const api = {
 
   getMovie: (movieId: string) =>
     request<Movie>(`/movies/${movieId}`),
+
+  recentTV: (limit = 12) =>
+    request<RecentShow[]>(`/recent/tv?limit=${limit}`),
+
+  recentMovies: (limit = 12) =>
+    request<Movie[]>(`/recent/movies?limit=${limit}`),
+
+  getShowPreferences: (showId: string) =>
+    request<ShowPreferencesResponse>(`/shows/${showId}/preferences`),
+
+  setShowPreferences: (showId: string, prefs: ShowPreferences) =>
+    request<ShowPreferencesResponse>(`/shows/${showId}/preferences`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(prefs),
+    }),
 
   setAudio: (partId: string, streamId: string) =>
     request<{ status: string }>(`/settings/audio/${partId}?stream_id=${streamId}`, {

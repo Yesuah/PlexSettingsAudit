@@ -22,11 +22,15 @@ interface MoviePageProps {
 export default function MoviePage({ movie, onBack }: MoviePageProps) {
   const queryClient = useQueryClient()
 
-  const { data, isLoading, isError } = useQuery({
+  // The movie from the list has no track data, so show it as a placeholder while the
+  // full details load (initialData would count as fresh and skip the fetch).
+  const { data: fetched, isPlaceholderData, isError } = useQuery({
     queryKey: ['movie', movie.rating_key],
     queryFn: () => api.getMovie(movie.rating_key),
-    initialData: movie,
+    placeholderData: movie,
   })
+  const data = fetched ?? movie
+  const isLoading = isPlaceholderData
 
   const audioMutation = useMutation({
     mutationFn: (streamId: string) => api.setAudio(data.part_id, streamId),
@@ -85,7 +89,7 @@ export default function MoviePage({ movie, onBack }: MoviePageProps) {
           <p className="text-sm text-destructive-foreground">Failed to load movie details.</p>
         )}
 
-        {data && (
+        {!isLoading && !isError && (
           <Card>
             <CardHeader>
               <CardTitle>{data.title}</CardTitle>

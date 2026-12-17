@@ -18,6 +18,8 @@ Plex does not provide an easy way to verify — at scale — whether every episo
   - **bad** — no English coverage at all
 - Letting you bulk-set English subtitle or audio tracks as the default across many episodes at once
 - Exposing a single-item endpoint for updating individual episodes or movies
+- Listing the most recently added shows and movies on the home page, so you don't have to remember titles
+- Setting **series defaults** per show (preferred audio language, preferred subtitle language, subtitle mode) so new episodes get the right tracks automatically
 
 ---
 
@@ -83,6 +85,27 @@ All endpoints are prefixed with `/api`.
 
 Bulk endpoints return a map of `part_id → "ok"` or an error message for each item, so partial failures are visible.
 
+### Recently added
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/recent/tv?limit=12` | Shows with the newest episodes, newest first. Each entry has the show, the latest episode code and when it was added, and how many episodes arrived in the last 7 days (with their code range). |
+| `GET` | `/api/recent/movies?limit=12` | The newest movies, newest first, with `added_at`. |
+
+### Series defaults
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/shows/{show_id}/preferences` | The show's saved defaults plus the choices Plex accepts. |
+| `PUT` | `/api/shows/{show_id}/preferences` | Save defaults. Body: `{ "audio_language": "ja", "subtitle_language": "en", "subtitle_mode": "2" }`. `""` / `"-1"` mean Account default. |
+
+Series defaults are Plex's own per-show settings (in Plex: the show's **Edit → Advanced**: *Preferred audio language*, *Preferred subtitle language*, *Auto-select subtitle mode*; subtitle mode `0` = manually selected, `1` = shown with foreign audio, `2` = always enabled). Plex applies them when it picks tracks for any episode of the show, including episodes added later, so nothing in this app has to watch for new episodes. Left at Account default, the show follows the account's own language settings.
+
+What we saw on Plex Media Server 1.43.4 (2026-12-16):
+
+- An episode that already has a track chosen for it (picked here or in a Plex player) keeps that choice; the series defaults don't override it.
+- Plex can also save the tracks it picked while a default was active as such per-episode choices, so changing or clearing a default later may not change episodes that are already in the library. Use the per-episode dropdowns for those.
+
 A full interactive API reference is available at `/docs` (Swagger UI) when the API container is running.
 
 ---
@@ -141,6 +164,7 @@ A GitHub Actions workflow enforces that PRs to `main` can only originate from `d
 ## Known limitations
 
 - One show or movie at a time — no library-wide batch audit yet
+- Series defaults are per show only; movies have no equivalent here
 - No caching — stream metadata is re-fetched on every request
 - Subtitle track selection always picks the first non-forced English track; no UI to choose between multiple English options (e.g. SDH vs regular)
 - No OAuth — credentials are supplied via Docker secrets or environment variables

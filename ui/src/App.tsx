@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import SearchPage from '@/pages/SearchPage'
 import EpisodesPage from '@/pages/EpisodesPage'
 import MoviePage from '@/pages/MoviePage'
@@ -11,29 +11,32 @@ type View =
 
 export default function App() {
   const [view, setView] = useState<View>({ type: 'search' })
+  const searchScroll = useRef(0)
 
-  if (view.type === 'episodes') {
-    return (
-      <EpisodesPage
-        show={view.show}
-        onBack={() => setView({ type: 'search' })}
-      />
-    )
+  // The search page stays mounted (just hidden) while a show or movie is open, so
+  // Back returns to the same tab, search text and scroll position.
+  const open = (next: View) => {
+    searchScroll.current = window.scrollY
+    setView(next)
   }
+  const back = () => setView({ type: 'search' })
 
-  if (view.type === 'movie') {
-    return (
-      <MoviePage
-        movie={view.movie}
-        onBack={() => setView({ type: 'search' })}
-      />
-    )
-  }
+  useLayoutEffect(() => {
+    window.scrollTo(0, view.type === 'search' ? searchScroll.current : 0)
+  }, [view])
 
   return (
-    <SearchPage
-      onSelectShow={(show) => setView({ type: 'episodes', show })}
-      onSelectMovie={(movie) => setView({ type: 'movie', movie })}
-    />
+    <>
+      <div hidden={view.type !== 'search'}>
+        <SearchPage
+          onSelectShow={(show) => open({ type: 'episodes', show })}
+          onSelectMovie={(movie) => open({ type: 'movie', movie })}
+        />
+      </div>
+
+      {view.type === 'episodes' && <EpisodesPage show={view.show} onBack={back} />}
+
+      {view.type === 'movie' && <MoviePage movie={view.movie} onBack={back} />}
+    </>
   )
 }

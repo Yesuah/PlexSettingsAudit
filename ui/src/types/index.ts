@@ -49,11 +49,42 @@ export interface Episode {
   active_subtitle: SubtitleTrack | null
 }
 
+export interface RecentShow {
+  show: Show
+  latest_code: string
+  latest_added_at: number
+  week_count: number
+  week_first_code: string | null
+  week_last_code: string | null
+}
+
+/** Plex's per-show playback defaults. '' / '-1' mean "Account default". */
+export interface ShowPreferences {
+  audio_language: string
+  subtitle_language: string
+  subtitle_mode: string
+}
+
+export interface PreferenceOption {
+  value: string
+  label: string
+}
+
+export interface ShowPreferencesResponse {
+  preferences: ShowPreferences
+  options: {
+    audio_languages: PreferenceOption[]
+    subtitle_languages: PreferenceOption[]
+    subtitle_modes: PreferenceOption[]
+  }
+}
+
 export interface Movie {
   rating_key: string
   title: string
   year: number | null
   thumb: string | null
+  added_at: number | null
   part_id: string
   audio_tracks: AudioTrack[]
   subtitle_tracks: SubtitleTrack[]
